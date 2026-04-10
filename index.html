@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест: Синдром одного банка</title>
+    <style>
+        :root {
+            /* Цвета из презентации */
+            --primary-purple: #6B21A8;
+            --primary-dark: #581C87;
+            --accent-green: #22C55E;
+            --light-green: #86EFAC;
+            --bg: #FAFAFA;
+            --card: #FFFFFF;
+            --text: #1F2937;
+            --muted: #6B7280;
+            --border: #E5E7EB;
+            --error: #EF4444;
+            --error-bg: #FEE2E2;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',system-ui,-apple-system,sans-serif; }
+        body { background:var(--bg); color:var(--text); line-height:1.6; padding:20px; min-height:100vh; }
+        .container { max-width:800px; margin:0 auto; background:var(--card); border-radius:16px; box-shadow:0 10px 40px rgba(107,33,168,0.15); overflow:hidden; border-top:5px solid var(--primary-purple); }
+        
+        .header { 
+            background:linear-gradient(135deg, var(--primary-purple) 0%, var(--primary-dark) 100%); 
+            color:#fff; 
+            padding:35px 30px; 
+            text-align:center; 
+            position:relative; 
+        }
+        .header::after { content:''; position:absolute; bottom:0; left:0; right:0; height:4px; background:var(--accent-green); }
+        .brand { 
+            font-size:20px; 
+            font-weight:800; 
+            letter-spacing:1px; 
+            margin-bottom:10px; 
+            display:inline-block;
+            text-transform: uppercase;
+        }
+        h1 { font-size:20px; font-weight:700; margin-bottom:8px; line-height:1.3; }
+        .subtitle { opacity:0.95; font-size:14px; font-weight:400; }
+        
+        .quiz { padding:30px; }
+        .q-card { 
+            background:var(--card); 
+            border-radius:12px; 
+            padding:22px; 
+            margin-bottom:20px; 
+            border-left:4px solid var(--primary-purple); 
+            transition:0.3s; 
+            border:1px solid var(--border); 
+            box-shadow:0 2px 8px rgba(0,0,0,0.05);
+        }
+        .q-card:hover { box-shadow:0 6px 16px rgba(107,33,168,0.12); transform:translateX(2px); }
+        .q-num { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; background:var(--primary-purple); color:#fff; border-radius:50%; font-weight:700; font-size:14px; margin-right:10px; flex-shrink:0; }
+        .q-text { font-weight:600; font-size:16px; margin:10px 0 14px; display:flex; align-items:flex-start; line-height:1.4; color:var(--text); }
+        .opts { display:flex; flex-direction:column; gap:8px; }
+        .opt { 
+            display:flex; align-items:center; padding:12px 14px; background:#F9FAFB; border:2px solid var(--border); border-radius:8px; cursor:pointer; transition:0.2s; font-size:15px; position:relative; 
+        }
+        .opt:hover { border-color:var(--primary-purple); background:#F3F4F6; }
+        .opt input { margin-right:12px; width:18px; height:18px; accent-color:var(--primary-purple); flex-shrink:0; }
+        .opt input:disabled { cursor:default; }
+        
+        .opt.correct { background:#DCFCE7!important; border-color:var(--accent-green)!important; color:#166534; border-width:2px; }
+        .opt.correct::after { content:'✓'; position:absolute; right:14px; color:var(--accent-green); font-weight:800; font-size:18px; }
+        .opt.incorrect { background:var(--error-bg)!important; border-color:var(--error)!important; color:#991B1B; border-width:2px; }
+        .opt.incorrect::after { content:'✕'; position:absolute; right:14px; color:var(--error); font-weight:800; font-size:18px; }
+        
+        .btn { 
+            background:var(--primary-purple); 
+            color:#fff; 
+            border:none; 
+            padding:15px 30px; 
+            font-size:16px; 
+            font-weight:600; 
+            border-radius:10px; 
+            cursor:pointer; 
+            width:100%; 
+            margin-top:20px; 
+            transition:0.3s; 
+            display:flex; 
+            align-items:center; 
+            justify-content:center; 
+            gap:8px;
+            box-shadow:0 4px 12px rgba(107,33,168,0.25);
+        }
+        .btn:hover { background:var(--primary-dark); transform:translateY(-2px); box-shadow:0 8px 20px rgba(107,33,168,0.35); }
+        
+        #timer { display:none; position:fixed; top:20px; right:20px; background:#fff; border:2px solid var(--primary-purple); border-radius:12px; padding:14px 18px; box-shadow:0 8px 25px rgba(0,0,0,0.15); z-index:100; text-align:center; min-width:220px; }
+        #timer .t-text { font-weight:700; font-size:14px; margin-bottom:6px; color:var(--text); }
+        #timer .count { color:#fff; background:var(--accent-green); padding:3px 10px; border-radius:6px; font-weight:700; font-size:18px; display:inline-block; }
+        #timer button { background:var(--primary-purple); color:#fff; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:13px; font-weight:600; width:100%; margin-top:6px; transition:0.2s; }
+        #timer button:hover { background:var(--primary-dark); }
+        
+        .results { display:none; text-align:center; padding:40px 30px; }
+        .results.show { display:block; animation:fade 0.5s; }
+        @keyframes fade { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        .score-circle { width:160px; height:160px; border-radius:50%; background:linear-gradient(135deg,var(--primary-purple),var(--primary-dark)); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:0 8px 20px rgba(107,33,168,0.25); border:4px solid var(--accent-green); }
+        .score-num { font-size:46px; font-weight:800; line-height:1; }
+        .score-label { font-size:13px; opacity:0.9; margin-top:4px; }
+        .res-msg { font-size:24px; font-weight:700; margin:10px 0 6px; color:var(--primary-purple); }
+        .res-sub { color:var(--muted); margin-bottom:25px; font-size:15px; }
+        
+        .progress { height:6px; background:var(--border); border-radius:3px; margin:10px 0 20px; overflow:hidden; }
+        .progress-fill { height:100%; background:var(--primary-purple); border-radius:3px; width:0%; transition:0.3s; }
+        .warn { color:var(--error); font-size:13px; font-weight:600; margin-top:8px; display:none; padding-left:4px; }
+        .footer { text-align:center; padding:18px; color:var(--muted); font-size:12px; border-top:1px solid var(--border); background:#F9FAFB; }
+        
+        @media(max-width:600px){ 
+            .header{padding:25px 20px} h1{font-size:18px} .quiz,.results{padding:20px} .q-text{font-size:15px} #timer{top:10px;right:10px;left:10px;min-width:auto} 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="brand">★ СИНДРОМ ОДНОГО БАНКА</div>
+            <h1>Как девелоперу перестать терять до 15% сделок</h1>
+            <div class="subtitle">Проверьте знания о стратегии мультибанкинга</div>
+        </div>
+        
+        <div class="quiz" id="quiz">
+            <div class="progress"><div class="progress-fill" id="prog"></div></div>
+            
+            <div class="q-card" data-q="1">
+                <div class="q-text"><span class="q-num">1</span>Какой процент ипотечных заявок одобряют банки (по данным НБКИ)?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q1" value="a">A) 25%</label>
+                    <label class="opt"><input type="radio" name="q1" value="b">B) 35%</label>
+                    <label class="opt"><input type="radio" name="q1" value="c">C) 44%</label>
+                    <label class="opt"><input type="radio" name="q1" value="d">D) 60%</label>
+                </div><div class="warn">⚠️ Выберите ответ</div>
+            </div>
+            
+            <div class="q-card" data-q="2">
+                <div class="q-text"><span class="q-num">2</span>Сколько банков получают заявку от застройщиков по данным ДВИЖа?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q2" value="a">A) Всего 1 банк</label>
+                    <label class="opt"><input type="radio" name="q2" value="b">B) 2-3 банка</label>
+                    <label class="opt"><input type="radio" name="q2" value="c">C) 5 банков</label>
+                    <label class="opt"><input type="radio" name="q2" value="d">D) 7+ банков</label>
+                </div><div class="warn">⚠️ Выберите ответ</div>
+            </div>
+            
+            <div class="q-card" data-q="3">
+                <div class="q-text"><span class="q-num">3</span>До скольки процентов сделок может терять девелопер из-за «синдрома одного банка»?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q3" value="a">A) До 5%</label>
+                    <label class="opt"><input type="radio" name="q3" value="b">B) До 10%</label>
+                    <label class="opt"><input type="radio" name="q3" value="c">C) До 15%</label>
+                    <label class="opt"><input type="radio" name="q3" value="d">D) До 25%</label>
+                </div><div class="warn">⚠️ Выберите ответ</div>
+            </div>
+            
+            <div class="q-card" data-q="4">
+                <div class="q-text"><span class="q-num">4</span>По скольким параметрам банки анализируют клиента?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q4" value="a">A) 5+</label>
+                    <label class="opt"><input type="radio" name="q4" value="b">B) 10+</label>
+                    <label class="opt"><input type="radio" name="q4" value="c">C) 15+</label>
+                    <label class="opt"><input type="radio" name="q4" value="d">D) 20+</label>
+                </div><div class="warn">⚠️ Выберите ответ</div>
+            </div>
+            
+            <div class="q-card" data-q="5">
+                <div class="q-text"><span class="q-num">5</span>Какие долги проверяют банки при финансовом скоринге?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q5" value="a">A) Только по кредитным картам</label>
+                    <label class="opt"><input type="radio" name="q5" value="b">B) ЖКХ и операторы связи</label>
+                    <label class="opt"><input type="radio" name="q5" value="c">C) Долги в ФССП и ФНС</label>
+                    <label class="opt"><input type="radio" name="q5" value="d">D) Налоги на имущество</label>
+                </div><div class="warn">⚠️ Выберите ответ</div>
+            </div>
+            
+            <div class="q-card" data-q="6">
+                <div class="q-text"><span class="q-num">6</span>Какое главное решение рекомендуется для повышения одобрений?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q6" value="a">A) Отправлять заявку в 1 банк</label>
+                    <label class="opt"><input type="radio" name="q6" value="b">B) Отправлять минимум в 5 банков</label>
+                    <label class="opt"><input type="radio" name="q6" value="c">C) Снижать стоимость объекта</label>
+                    <label class="opt"><input type="radio" name="q6" value="d">D) Работать только с госбанками</label>
+                </div><div class="warn">⚠️ Выберите ответ</div>
+            </div>
+            
+            <div class="q-card" data-q="7">
+                <div class="q-text"><span class="q-num">7</span>Какой внутренний стандарт подачи заявок использует компания?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q7" value="a">A) Минимум 3 банка</label>
+                    <label class="opt"><input type="radio" name="q7" value="b">B) Только партнёрские банки</label>
+                    <label class="opt"><input type="radio" name="q7" value="c">C) 1 основной + 1 запасной</label>
+                    <label class="opt"><input type="radio" name="q7" value="d">D) Зависит от региона</label>
+                </div><div class="warn">⚠️ Выберите ответ</div>
+            </div>
+            
+            <div class="q-card" data-q="8">
+                <div class="q-text"><span class="q-num">8</span>Что дополнительно делается, если клиент лоялен или получил отказ?</div>
+                <div class="opts">
+                    <label class="opt"><input type="radio" name="q8" value="a">A) Прекращают работу с клиентом</label>
+                    <label class="opt"><input type="radio" name="q8" value="b">B) Подают заявки дополнительно и «лечат» кредитную историю</label>
+                    <label class="opt"><input type="radio" name="q8" value="c">C) Предлагают скидку на квартиру</label>
+                    <label class="opt"><input type="radio" name="q8" value="d">D) Переводят на наличный расчёт</label>
+                </div><div class="warn">⚠️ Выберите ответ</div>
+            </div>
+            
+            <button class="btn" id="submit">✨ Проверить ответы</button>
+        </div>
+        
+        <div id="timer">
+            <div class="t-text">⏳ Изучите ответы: <span class="count" id="count">7</span> сек</div>
+            <button id="skip">Показать результаты →</button>
+        </div>
+
+        <div class="results" id="res">
+            <div class="score-circle"><div class="score-num" id="scoreVal">0/8</div><div class="score-label">правильных</div></div>
+            <div class="res-msg" id="msg">Отлично!</div>
+            <div class="res-sub" id="sub">Вы отлично знаете стратегию мультибанкинга!</div>
+            <button class="btn" id="restart">🔄 Пройти ещё раз</button>
+        </div>
+        
+        <div class="footer">© 2026 | Синдром одного банка: как девелоперу перестать терять сделки</div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded',()=>{
+            const ans={q1:'b',q2:'a',q3:'c',q4:'c',q5:'c',q6:'b',q7:'a',q8:'b'};
+            let score=0,timer=null,checked=false;
+            const btn=document.getElementById('submit'),quiz=document.getElementById('quiz'),res=document.getElementById('res'),tim=document.getElementById('timer'),cnt=document.getElementById('count');
+            
+            document.querySelectorAll('.opt input').forEach(i=>i.addEventListener('change',()=>{
+                document.getElementById('prog').style.width=`${document.querySelectorAll('.opt input:checked').length/8*100}%`;
+                i.closest('.q-card').querySelectorAll('.opt').forEach(o=>o.classList.remove('correct','incorrect'));
+            }));
+            
+            btn.addEventListener('click',()=>{
+                if(checked)return;score=0;let all=true;
+                document.querySelectorAll('.opt').forEach(o=>o.classList.remove('correct','incorrect'));
+                document.querySelectorAll('.warn').forEach(w=>w.style.display='none');
+                for(let i=1;i<=8;i++){
+                    const n=`q${i}`,sel=document.querySelector(`input[name="${n}"]:checked`),card=document.querySelector(`.q-card[data-q="${i}"]`),w=card.querySelector('.warn');
+                    if(!sel){all=false;w.style.display='block';continue}
+                    w.style.display='none';
+                    document.querySelectorAll(`input[name="${n}"]`).forEach(inp=>{
+                        const l=inp.closest('.opt');
+                        if(inp.value===ans[n])l.classList.add('correct');
+                        else if(inp.checked)l.classList.add('incorrect');
+                    });
+                    if(sel.value===ans[n])score++;
+                }
+                if(!all){alert('⚠️ Ответьте на все вопросы');return}
+                document.querySelectorAll('.opt input').forEach(i=>i.disabled=true);
+                btn.style.display='none';checked=true;startT();
+            });
+            
+            function startT(){
+                let t=7;cnt.textContent=t;tim.style.display='block';
+                if(timer)clearInterval(timer);
+                timer=setInterval(()=>{t--;cnt.textContent=t;if(t<=0){clearInterval(timer);tim.style.display='none';show()}},1000);
+            }
+            
+            document.getElementById('skip').addEventListener('click',()=>{clearInterval(timer);tim.style.display='none';show()});
+            
+            function show(){
+                document.getElementById('scoreVal').textContent=`${score}/8`;
+                const m={8:{t:"🏆 Идеально!",s:"Вы эксперт по стратегии мультибанкинга!"},7:{t:"⭐ Отлично!",s:"Почти безупречно!"},6:{t:"👍 Хорошо!",s:"Твердые знания."},5:{t:"📚 Неплохо!",s:"Есть над чем поработать."},4:{t:"💪 Старайтесь!",s:"Изучите материалы ещё раз."},3:{t:"🔄 Не беда!",s:"Каждый начинает с нуля."},2:{t:"📖 Учитесь!",s:"Рекомендуем изучить презентацию."},1:{t:"🚀 Вперёд!",s:"Внимание на детали."},0:{t:"💡 Начало пути!",s:"Попробуйте ещё раз!"}};
+                const msg=m[score]||m[4];
+                document.getElementById('msg').textContent=msg.t;document.getElementById('sub').textContent=msg.s;
+                quiz.style.display='none';res.classList.add('show');window.scrollTo({top:0,behavior:'smooth'});
+            }
+            
+            document.getElementById('restart').addEventListener('click',()=>{
+                document.querySelectorAll('.opt input').forEach(i=>{i.checked=false;i.disabled=false});
+                document.querySelectorAll('.opt').forEach(o=>o.classList.remove('correct','incorrect'));
+                document.querySelectorAll('.warn').forEach(o=>o.style.display='none');
+                quiz.style.display='block';res.classList.remove('show');btn.style.display='flex';
+                document.getElementById('prog').style.width='0%';clearInterval(timer);tim.style.display='none';checked=false;
+                window.scrollTo({top:0,behavior:'smooth'});
+            });
+        });
+    </script>
+</body>
+</html>
